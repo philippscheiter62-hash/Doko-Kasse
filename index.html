@@ -7,124 +7,183 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
-        .card { background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; -webkit-tap-highlight-color: transparent; }
+        .card { background: white; border-radius: 16px; box-shadow: 0 4px 20px -5px rgba(0, 0, 0, 0.05); }
         .btn-primary { background-color: #059669; color: white; transition: all 0.2s; }
-        .btn-primary:hover { background-color: #047857; }
-        .tab-active { border-bottom: 2px solid #059669; color: #059669; }
+        .btn-primary:hover { background-color: #047857; transform: translateY(-1px); }
+        .btn-primary:active { transform: translateY(0px); }
+        .tab-active { border-bottom: 3px solid #059669; color: #059669; }
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #d1d5db; border-radius: 10px; }
+        input[type="checkbox"] { accent-color: #059669; }
+        /* Hide scrollbar for Chrome, Safari and Opera */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="p-4 md:p-8 text-gray-800">
+<body class="p-4 md:p-8 text-gray-800 min-h-screen">
     <div class="max-w-6xl mx-auto">
         <!-- Header -->
-        <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-6">
             <div>
-                <h1 class="text-3xl font-bold text-gray-800">Doko-Kasse Cloud ☁️</h1>
-                <p class="text-gray-500 text-sm" id="syncStatus">Warte auf Authentifizierung...</p>
-            </div>
-            <div class="flex flex-col items-end gap-2">
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 min-w-[200px] flex items-center gap-4">
-                    <div>
-                        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Kassenstand (Ist)</p>
-                        <p id="totalBalance" class="text-2xl font-bold text-emerald-600">0,00 €</p>
-                    </div>
+                <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">Doko-Kasse Cloud ☁️</h1>
+                <div class="flex items-center gap-2 mt-1">
+                    <span id="syncIndicator" class="w-2 h-2 rounded-full bg-orange-400"></span>
+                    <p class="text-gray-500 text-xs font-medium" id="syncStatus">Initialisierung...</p>
                 </div>
-                <div id="userInfo" class="text-[10px] text-gray-400 font-mono"></div>
+            </div>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full md:w-auto">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col">
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Echte Kasse (Ist)</p>
+                    <p id="totalBalance" class="text-2xl font-bold text-emerald-600">0,00 €</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col">
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Offene Posten (Soll)</p>
+                    <p id="totalDebts" class="text-2xl font-bold text-orange-500">0,00 €</p>
+                </div>
             </div>
         </header>
 
         <!-- Navigation Tabs -->
-        <div class="flex border-b border-gray-200 mb-8 overflow-x-auto whitespace-nowrap">
-            <button onclick="switchTab('booking')" id="tab-booking" class="px-6 py-2 font-bold transition-all tab-active">Eingabe</button>
-            <button onclick="switchTab('nights')" id="tab-nights" class="px-6 py-2 font-bold text-gray-400 hover:text-gray-600 transition-all">Spielabende</button>
-            <button onclick="switchTab('members')" id="tab-members" class="px-6 py-2 font-bold text-gray-400 hover:text-gray-600 transition-all">Spieler-Salden</button>
-            <button onclick="switchTab('history')" id="tab-history" class="px-6 py-2 font-bold text-gray-400 hover:text-gray-600 transition-all">Buchungen</button>
-        </div>
+        <nav class="flex border-b border-gray-200 mb-8 overflow-x-auto no-scrollbar whitespace-nowrap bg-white/50 sticky top-0 z-10 backdrop-blur-md rounded-t-xl">
+            <button onclick="switchTab('booking')" id="tab-booking" class="px-6 py-4 font-bold transition-all tab-active">Eingabe</button>
+            <button onclick="switchTab('nights')" id="tab-nights" class="px-6 py-4 font-bold text-gray-400 hover:text-gray-600 transition-all">Spielabende</button>
+            <button onclick="switchTab('members')" id="tab-members" class="px-6 py-4 font-bold text-gray-400 hover:text-gray-600 transition-all">Spieler & Salden</button>
+            <button onclick="switchTab('history')" id="tab-history" class="px-6 py-4 font-bold text-gray-400 hover:text-gray-600 transition-all">Historie</button>
+        </nav>
 
-        <!-- Sections -->
-        <div id="section-booking" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Main Content Sections -->
+        
+        <!-- Section: Booking -->
+        <div id="section-booking" class="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-in fade-in duration-300">
             <div class="card p-6 border-t-4 border-emerald-500">
-                <h2 class="text-xl font-bold mb-4 flex items-center gap-2 text-emerald-800">Abend erfassen</h2>
-                <form id="playNightForm" class="space-y-4">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold text-emerald-900">Abend erfassen</h2>
+                    <button type="button" onclick="selectAllPlayers()" class="text-[10px] bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-full font-bold uppercase tracking-wider transition-colors">Alle an/aus</button>
+                </div>
+                <form id="playNightForm" class="space-y-6">
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-gray-500 uppercase">Datum</label>
-                            <input type="date" id="nightDate" required class="mt-1 block w-full rounded-lg border-gray-200 bg-gray-50 p-2.5 text-sm border outline-none">
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1 ml-1">Datum</label>
+                            <input type="date" id="nightDate" required class="w-full rounded-xl border-gray-200 bg-gray-50 p-3 text-sm border focus:ring-2 focus:ring-emerald-500 outline-none transition-all">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-gray-500 uppercase">Grundgebühr (€)</label>
-                            <input type="number" id="baseFee" step="0.50" value="2.00" class="mt-1 block w-full rounded-lg border-gray-200 bg-gray-50 p-2.5 text-sm border outline-none">
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1 ml-1">Grundgebühr (€)</label>
+                            <input type="number" id="baseFee" step="0.50" value="2.00" class="w-full rounded-xl border-gray-200 bg-gray-50 p-3 text-sm border focus:ring-2 focus:ring-emerald-500 outline-none transition-all">
                         </div>
                     </div>
-                    <div id="nightPlayerList" class="space-y-2 max-h-60 overflow-y-auto p-1 custom-scrollbar"></div>
-                    <button type="submit" class="w-full btn-primary py-3 rounded-lg font-bold shadow-md active:scale-95 transition-all">Abend in Cloud speichern</button>
+                    <div class="space-y-2">
+                         <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1 ml-1">Anwesende Spieler & Verluste</label>
+                         <div id="nightPlayerList" class="space-y-2 max-h-[400px] overflow-y-auto p-1 custom-scrollbar">
+                             <!-- Dynamisch -->
+                         </div>
+                    </div>
+                    <button type="submit" class="w-full btn-primary py-4 rounded-xl font-bold shadow-lg shadow-emerald-200 active:scale-[0.98] transition-all">Abend in Cloud speichern</button>
                 </form>
             </div>
 
             <div class="card p-6">
-                <h2 class="text-xl font-bold mb-4">Zahlungseingang / Kasse</h2>
+                <h2 class="text-xl font-bold mb-6 text-gray-800">Manuelle Buchung</h2>
                 <form id="transactionForm" class="space-y-4">
-                    <input type="text" id="desc" required placeholder="Beschreibung" class="block w-full rounded-lg border-gray-200 bg-gray-50 p-2.5 text-sm border outline-none">
-                    <select id="playerSelect" class="block w-full rounded-lg border-gray-200 bg-gray-50 p-2.5 text-sm border outline-none"></select>
-                    <div class="grid grid-cols-2 gap-4">
-                        <input type="number" id="amount" step="0.01" required placeholder="Betrag €" class="block w-full rounded-lg border-gray-200 bg-gray-50 p-2.5 text-sm border outline-none">
-                        <select id="type" class="block w-full rounded-lg border-gray-200 bg-gray-50 p-2.5 text-sm border outline-none">
-                            <option value="payment_in">Geldeingang (+)</option>
-                            <option value="payment_out">Kassen-Ausgabe (-)</option>
-                        </select>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1 ml-1">Zweck / Beschreibung</label>
+                        <input type="text" id="desc" required placeholder="z.B. Kiste Bier, Einzahlung..." class="w-full rounded-xl border-gray-200 bg-gray-50 p-3 text-sm border focus:ring-2 focus:ring-gray-800 outline-none transition-all">
                     </div>
-                    <button type="submit" class="w-full bg-gray-800 text-white py-2.5 rounded-lg font-bold hover:bg-black transition-all">Buchung senden</button>
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1 ml-1">Zugehöriger Spieler (optional)</label>
+                        <select id="playerSelect" class="w-full rounded-xl border-gray-200 bg-gray-50 p-3 text-sm border focus:ring-2 focus:ring-gray-800 outline-none transition-all"></select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1 ml-1">Betrag (€)</label>
+                            <input type="number" id="amount" step="0.01" required placeholder="0,00" class="w-full rounded-xl border-gray-200 bg-gray-50 p-3 text-sm border focus:ring-2 focus:ring-gray-800 outline-none transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1 ml-1">Typ</label>
+                            <select id="type" class="w-full rounded-xl border-gray-200 bg-gray-50 p-3 text-sm border focus:ring-2 focus:ring-gray-800 outline-none transition-all">
+                                <option value="payment_in">Geldeingang (+)</option>
+                                <option value="payment_out">Kassen-Ausgabe (-)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-gray-800 text-white py-4 rounded-xl font-bold hover:bg-black shadow-lg shadow-gray-200 active:scale-[0.98] transition-all">Buchung senden</button>
                 </form>
             </div>
         </div>
 
-        <!-- Section Nights -->
-        <div id="section-nights" class="hidden space-y-4">
-            <div id="nightsOverview" class="grid grid-cols-1 gap-4"></div>
+        <!-- Section: Nights -->
+        <div id="section-nights" class="hidden space-y-4 animate-in slide-in-from-bottom-4 duration-300">
+            <div id="nightsOverview" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
         </div>
 
-        <!-- Section Members -->
-        <div id="section-members" class="hidden space-y-8">
+        <!-- Section: Members -->
+        <div id="section-members" class="hidden space-y-8 animate-in slide-in-from-bottom-4 duration-300">
             <div id="playerBalances" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-            <div class="card p-6 max-w-md mx-auto">
-                <h2 class="text-xl font-bold mb-4">Spieler hinzufügen</h2>
+            
+            <div class="card p-6 max-w-md mx-auto border-dashed border-2 border-gray-200 shadow-none bg-transparent">
+                <h2 class="text-lg font-bold mb-4 text-center">Spieler-Management</h2>
                 <div class="flex gap-2">
-                    <input type="text" id="memberName" class="flex-1 rounded-lg border-gray-200 bg-gray-50 p-2 border outline-none">
-                    <button onclick="addMember()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold">OK</button>
+                    <input type="text" id="memberName" placeholder="Name..." class="flex-1 rounded-xl border-gray-200 bg-white p-3 text-sm border outline-none focus:ring-2 focus:ring-blue-500">
+                    <button onclick="addMember()" class="bg-blue-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-blue-700 transition-all">Hinzufügen</button>
                 </div>
-                <ul id="memberList" class="mt-4 divide-y"></ul>
+                <ul id="memberList" class="mt-6 divide-y border-t border-gray-100"></ul>
             </div>
         </div>
 
-        <!-- Section History -->
-        <div id="section-history" class="hidden card p-6">
-            <div id="transactionList" class="space-y-2"></div>
+        <!-- Section: History -->
+        <div id="section-history" class="hidden space-y-4 animate-in slide-in-from-bottom-4 duration-300">
+            <div class="card p-4 overflow-hidden">
+                <div id="transactionList" class="divide-y divide-gray-50"></div>
+            </div>
         </div>
+
+        <!-- Footer Info -->
+        <footer class="mt-12 text-center">
+            <div id="userInfo" class="text-[10px] text-gray-400 font-mono tracking-tighter opacity-50 hover:opacity-100 transition-opacity"></div>
+        </footer>
     </div>
 
-    <div id="toast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 translate-y-24 bg-gray-900 text-white px-8 py-3 rounded-full shadow-2xl transition-all duration-300 z-50 font-bold text-sm"></div>
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 translate-y-32 bg-gray-900 text-white px-8 py-4 rounded-2xl shadow-2xl transition-all duration-500 z-50 font-bold text-sm flex items-center gap-3">
+        <span id="toastIcon">✅</span>
+        <span id="toastMsg"></span>
+    </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, collection, onSnapshot, addDoc, deleteDoc, query, setDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, collection, onSnapshot, addDoc, deleteDoc, query, setDoc, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Firebase Initialisierung
-        const firebaseConfig = JSON.parse(__firebase_config);
+        // Hardcoded Firebase Konfiguration für GitHub Hosting
+        const firebaseConfig = {
+            apiKey: "AIzaSyBNenF3UeP0OzbkoWRDsPK4dTueyw8HB6w",
+            authDomain: "doko-82ed8.firebaseapp.com",
+            projectId: "doko-82ed8",
+            storageBucket: "doko-82ed8.firebasestorage.app",
+            messagingSenderId: "448521038355",
+            appId: "1:448521038355:web:e064e775074ca2c5f76de6"
+        };
+
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'doko-cloud-v1';
+        
+        // Feste ID für die Datensammlung (kann beliebig gewählt werden)
+        const appId = "doko-prod-v1";
 
         let currentUser = null;
         let appState = { transactions: [], nights: [], members: [] };
         let unsubscribes = [];
 
-        // Authentifizierung (MANDATORY RULE 3)
+        // Datum heute voreinstellen
+        document.getElementById('nightDate').valueAsDate = new Date();
+
+        // Authentifizierung
         async function initAuth() {
             try {
+                // Falls ein Token aus der Umgebung kommt, nutzen (für Preview), sonst Anonym
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
                 } else {
@@ -132,17 +191,16 @@
                 }
             } catch (e) {
                 console.error("Auth Error", e);
-                document.getElementById('syncStatus').innerText = "Verbindungsfehler bei Anmeldung!";
+                updateSyncStatus("error", "Verbindungsfehler!");
             }
         }
 
-        // Listener für Auth-Statusänderungen
         onAuthStateChanged(auth, (user) => {
             if (user) {
                 currentUser = user;
-                document.getElementById('userInfo').innerText = `Cloud-ID: ${user.uid}`;
-                document.getElementById('syncStatus').innerText = "☁️ Cloud verbunden & synchronisiert";
-                startSync(); // Erst synchronisieren, wenn User eingeloggt ist
+                document.getElementById('userInfo').innerText = `ID: ${user.uid} | PROJECT: ${firebaseConfig.projectId}`;
+                updateSyncStatus("success", "Cloud verbunden");
+                startSync();
             } else {
                 currentUser = null;
                 unsubscribes.forEach(unsub => unsub());
@@ -150,116 +208,117 @@
             }
         });
 
+        function updateSyncStatus(type, text) {
+            const indicator = document.getElementById('syncIndicator');
+            const statusText = document.getElementById('syncStatus');
+            statusText.innerText = text;
+            
+            indicator.className = "w-2 h-2 rounded-full " + 
+                (type === 'success' ? 'bg-emerald-500' : type === 'error' ? 'bg-red-500' : 'bg-orange-400 animate-pulse');
+        }
+
         function startSync() {
             if (!currentUser) return;
-
-            // Bestehende Listener säubern
             unsubscribes.forEach(unsub => unsub());
             unsubscribes = [];
 
-            // Pfade gemäß MANDATORY RULE 1
             const txRef = collection(db, 'artifacts', appId, 'public', 'data', 'transactions');
             const nightRef = collection(db, 'artifacts', appId, 'public', 'data', 'nights');
             const memberRef = collection(db, 'artifacts', appId, 'public', 'data', 'members');
 
-            // Listeners mit Error Callbacks
-            const unsubTx = onSnapshot(txRef, (snapshot) => {
-                appState.transactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            unsubscribes.push(onSnapshot(txRef, (snap) => {
+                appState.transactions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 updateUI();
-            }, (err) => {
-                console.error("Sync Tx Error", err);
-                document.getElementById('syncStatus').innerText = "Synchronisationsfehler (Transaktionen)";
-            });
+            }, (e) => updateSyncStatus("error", "Sync-Fehler TX")));
 
-            const unsubNights = onSnapshot(nightRef, (snapshot) => {
-                appState.nights = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            unsubscribes.push(onSnapshot(nightRef, (snap) => {
+                appState.nights = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 updateUI();
-            }, (err) => {
-                console.error("Sync Nights Error", err);
-                document.getElementById('syncStatus').innerText = "Synchronisationsfehler (Nächte)";
-            });
+            }, (e) => updateSyncStatus("error", "Sync-Fehler Nights")));
 
-            const unsubMembers = onSnapshot(memberRef, (snapshot) => {
-                appState.members = snapshot.docs.map(doc => doc.data().name).sort();
+            unsubscribes.push(onSnapshot(memberRef, (snap) => {
+                appState.members = snap.docs.map(d => d.data().name).sort((a,b) => a.localeCompare(b));
                 updateUI();
-            }, (err) => {
-                console.error("Sync Members Error", err);
-                document.getElementById('syncStatus').innerText = "Synchronisationsfehler (Spieler)";
-            });
-
-            unsubscribes.push(unsubTx, unsubNights, unsubMembers);
+            }, (e) => updateSyncStatus("error", "Sync-Fehler Spieler")));
         }
 
-        // Globale Funktionen für das UI
+        // --- Window Globals ---
+
         window.switchTab = (tab) => {
             ['booking', 'nights', 'members', 'history'].forEach(t => {
                 document.getElementById(`section-${t}`).classList.add('hidden');
-                document.getElementById(`tab-${t}`).classList.remove('tab-active');
-                document.getElementById(`tab-${t}`).classList.add('text-gray-400');
+                document.getElementById(`tab-${t}`).classList.replace('tab-active', 'text-gray-400');
             });
             document.getElementById(`section-${tab}`).classList.remove('hidden');
-            document.getElementById(`tab-${tab}`).classList.add('tab-active');
-            document.getElementById(`tab-${tab}`).classList.remove('text-gray-400');
+            document.getElementById(`tab-${tab}`).classList.replace('text-gray-400', 'tab-active');
+        };
+
+        window.selectAllPlayers = () => {
+            const checks = document.querySelectorAll('.player-check');
+            const allChecked = Array.from(checks).every(c => c.checked);
+            checks.forEach(c => c.checked = !allChecked);
         };
 
         window.addMember = async () => {
-            if (!currentUser) return;
             const name = document.getElementById('memberName').value.trim();
-            if (name) {
-                try {
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', name), { name });
-                    document.getElementById('memberName').value = '';
-                    showToast(`${name} hinzugefügt`);
-                } catch (e) { console.error(e); }
-            }
+            if (!name || !currentUser) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', name), { name });
+                document.getElementById('memberName').value = '';
+                showToast("Spieler hinzugefügt", "👤");
+            } catch (e) { console.error(e); }
         };
 
         window.deleteMember = async (name) => {
-            if (!currentUser) return;
+            if (!confirm(`Spieler "${name}" wirklich löschen? Die Buchungshistorie bleibt erhalten.`)) return;
             try {
                 await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', name));
+                showToast("Spieler entfernt", "🗑️");
             } catch (e) { console.error(e); }
         };
 
         window.quickPay = async (player, amount) => {
-            if (!currentUser) return;
             try {
                 await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'), {
-                    desc: "Ausgleich",
-                    amount: amount,
+                    desc: "Ausgleichszahlung",
+                    amount: parseFloat(amount),
                     type: 'payment_in',
                     player: player,
                     date: new Date().toLocaleDateString('de-DE'),
                     timestamp: Date.now()
                 });
-                showToast("Zahlung erfasst");
+                showToast(`Zahlung für ${player} erfasst`, "💰");
             } catch (e) { console.error(e); }
         };
 
         window.deleteNight = async (nightId) => {
-            if (!currentUser) return;
-            if (!confirm("Abend wirklich löschen?")) return;
+            if (!confirm("Abend und alle zugehörigen Schulden löschen?")) return;
             try {
                 await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'nights', nightId));
-                
-                // Zugehörige Transaktionen finden und löschen (Client-seitig filtern gemäß RULE 2)
-                const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'));
-                snap.forEach(async (d) => {
-                    if (d.data().group_id === nightId) await deleteDoc(d.ref);
+                const batch = writeBatch(db);
+                appState.transactions.forEach(t => {
+                    if (t.group_id === nightId) {
+                        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'transactions', t.id);
+                        batch.delete(ref);
+                    }
                 });
+                await batch.commit();
+                showToast("Abend gelöscht", "🗑️");
             } catch (e) { console.error(e); }
         };
 
         window.deleteTransaction = async (id) => {
-            if (!currentUser) return;
+            if (!confirm("Diese Buchung wirklich dauerhaft löschen?")) return;
             try {
                 await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', id));
+                showToast("Buchung gelöscht", "🗑️");
             } catch (e) { console.error(e); }
         };
 
+        // --- Form Handlers ---
+
         document.getElementById('transactionForm').onsubmit = async (e) => {
             e.preventDefault();
-            if (!currentUser) return;
             const data = {
                 desc: document.getElementById('desc').value,
                 amount: parseFloat(document.getElementById('amount').value),
@@ -271,22 +330,22 @@
             try {
                 await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'), data);
                 e.target.reset();
-                showToast("Buchung gespeichert");
+                showToast("Buchung gespeichert", "✅");
             } catch (e) { console.error(e); }
         };
 
         document.getElementById('playNightForm').onsubmit = async (e) => {
             e.preventDefault();
-            if (!currentUser) return;
             const dateInput = document.getElementById('nightDate').value;
-            const date = dateInput ? new Date(dateInput).toLocaleDateString('de-DE') : new Date().toLocaleDateString('de-DE');
+            const dateStr = dateInput ? new Date(dateInput).toLocaleDateString('de-DE') : new Date().toLocaleDateString('de-DE');
             const baseFee = parseFloat(document.getElementById('baseFee').value);
+            
             const checks = document.querySelectorAll('.player-check');
             const losses = document.querySelectorAll('.player-loss');
             
             const nightId = "night_" + Date.now();
             const entries = [];
-
+            
             try {
                 for (let i = 0; i < checks.length; i++) {
                     if (checks[i].checked) {
@@ -295,114 +354,146 @@
                         entries.push({ player: playerName, loss: lossValue });
                         
                         await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'), {
-                            desc: `Spielabend (${date})`,
+                            desc: `Spielabend (${dateStr})`,
                             amount: baseFee + lossValue,
                             type: 'debt',
                             player: playerName,
-                            date: date,
+                            date: dateStr,
                             group_id: nightId,
                             timestamp: Date.now()
                         });
                     }
                 }
-
+                
                 if (entries.length > 0) {
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'nights', nightId), {
-                        date, baseFee, entries, timestamp: Date.now()
+                        date: dateStr, baseFee, entries, timestamp: Date.now()
                     });
-                    showToast("Spielabend gespeichert");
+                    showToast("Spielabend erfolgreich erfasst", "🃏");
+                    e.target.reset();
+                    document.getElementById('nightDate').valueAsDate = new Date();
+                } else {
+                    alert("Bitte mindestens einen Spieler auswählen!");
                 }
             } catch (e) { console.error(e); }
         };
 
+        // --- UI Update Logic ---
+
         function updateUI() {
-            // Sortierung im JS (MANDATORY RULE 2)
+            const format = (v) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(v);
+            
             appState.transactions.sort((a,b) => b.timestamp - a.timestamp);
             appState.nights.sort((a,b) => b.timestamp - a.timestamp);
 
-            const format = (v) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(v);
-
-            // Gesamtsaldo
             const realIn = appState.transactions.filter(t => t.type === 'payment_in').reduce((s,t) => s + t.amount, 0);
             const realOut = appState.transactions.filter(t => t.type === 'payment_out').reduce((s,t) => s + t.amount, 0);
             document.getElementById('totalBalance').innerText = format(realIn - realOut);
 
-            // Spielerliste im Formular
+            const totalDebt = appState.transactions.filter(t => t.type === 'debt').reduce((s,t) => s + t.amount, 0);
+            const totalPay = appState.transactions.filter(t => t.type === 'payment_in' && t.player).reduce((s,t) => s + t.amount, 0);
+            document.getElementById('totalDebts').innerText = format(totalDebt - totalPay);
+
             const pList = document.getElementById('nightPlayerList');
             pList.innerHTML = appState.members.map((m, i) => `
-                <div class="flex items-center gap-3 bg-gray-50 p-2 rounded-lg border">
-                    <input type="checkbox" class="w-4 h-4 player-check">
-                    <span class="flex-1 text-sm font-bold">${m}</span>
-                    <input type="number" step="0.1" class="w-16 p-1 text-xs border rounded player-loss" placeholder="Verlust">
+                <div class="flex items-center gap-3 bg-white p-3 rounded-xl border border-gray-100 shadow-sm">
+                    <input type="checkbox" class="w-5 h-5 player-check rounded-md cursor-pointer">
+                    <span class="flex-1 text-sm font-semibold text-gray-700">${m}</span>
+                    <div class="flex items-center gap-1 bg-gray-50 px-2 py-1 rounded-lg border">
+                        <span class="text-[10px] text-gray-400 font-bold">LOSS</span>
+                        <input type="number" step="0.05" class="w-16 bg-transparent text-right text-sm font-mono outline-none player-loss" placeholder="0.00">
+                    </div>
                 </div>
-            `).join('') || '<p class="text-xs text-center text-gray-400 py-4">Bitte zuerst Spieler unter "Spieler-Salden" hinzufügen.</p>';
+            `).join('') || '<p class="text-xs text-center text-gray-400 py-10 italic">Keine Spieler vorhanden.</p>';
 
-            // Dropdown Spieler
             const pSelect = document.getElementById('playerSelect');
-            pSelect.innerHTML = '<option value="">-- Kasse --</option>' + appState.members.map(m => `<option value="${m}">${m}</option>`).join('');
+            pSelect.innerHTML = '<option value="">-- Kasse (Allgemein) --</option>' + 
+                appState.members.map(m => `<option value="${m}">${m}</option>`).join('');
 
-            // Spielabende
             document.getElementById('nightsOverview').innerHTML = appState.nights.map(n => `
-                <div class="card p-4">
-                    <div class="flex justify-between items-center border-b pb-2 mb-2">
-                        <h3 class="font-bold">Abend am ${n.date}</h3>
-                        <button onclick="deleteNight('${n.id}')" class="text-xs text-red-400 hover:text-red-600 font-bold">LÖSCHEN</button>
+                <div class="card p-5 border-l-4 border-gray-800">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Spielabend</p>
+                            <h3 class="font-extrabold text-gray-800 text-lg">${n.date}</h3>
+                        </div>
+                        <button onclick="deleteNight('${n.id}')" class="p-2 hover:bg-red-50 text-red-200 hover:text-red-500 rounded-full transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        </button>
                     </div>
-                    <div class="space-y-1">
-                        ${n.entries.map(e => `<div class="flex justify-between text-xs"><span>${e.player}</span><span class="font-mono">${format(n.baseFee + e.loss)}</span></div>`).join('')}
+                    <div class="space-y-2 border-t pt-3 mt-3">
+                        ${n.entries.map(e => `
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="text-gray-600 font-medium">${e.player}</span>
+                                <span class="font-mono bg-gray-100 px-2 py-0.5 rounded text-gray-800">${format(n.baseFee + e.loss)}</span>
+                            </div>
+                        `).join('')}
                     </div>
                 </div>
-            `).join('') || '<div class="card p-8 text-center text-gray-400">Noch keine Spielabende erfasst.</div>';
+            `).join('') || '<div class="col-span-full py-20 text-center text-gray-300 font-bold">Keine Spielabende erfasst</div>';
 
-            // Salden
             document.getElementById('playerBalances').innerHTML = appState.members.map(m => {
                 const pTxs = appState.transactions.filter(t => t.player === m);
                 const debt = pTxs.filter(t => t.type === 'debt').reduce((s,t) => s + t.amount, 0);
                 const pay = pTxs.filter(t => t.type === 'payment_in').reduce((s,t) => s + t.amount, 0);
                 const bal = pay - debt;
                 const isRed = bal < -0.01;
+                
                 return `
-                    <div class="card p-4 border-2 ${isRed ? 'border-red-100 bg-red-50' : 'border-emerald-100 bg-emerald-50'}">
-                        <div class="flex justify-between items-center mb-3">
-                            <span class="font-bold text-lg">${m}</span>
+                    <div class="card p-6 overflow-hidden relative ${isRed ? 'border-red-100' : 'border-emerald-100'} border">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="font-bold text-gray-900">${m}</span>
                             <span class="font-black ${isRed ? 'text-red-600' : 'text-emerald-600'} text-xl">${format(bal)}</span>
                         </div>
-                        ${isRed ? `<button onclick="quickPay('${m}', ${Math.abs(bal)})" class="w-full bg-red-600 text-white text-xs font-bold py-2 rounded-lg shadow hover:bg-red-700">Betrag einzahlen</button>` : ''}
+                        <div class="flex gap-2 text-[10px] text-gray-400 mb-4 font-mono">
+                            <span>SOLL: ${format(debt)}</span>
+                            <span>HABEN: ${format(pay)}</span>
+                        </div>
+                        ${isRed ? `
+                            <button onclick="quickPay('${m}', ${Math.abs(bal)})" class="w-full bg-red-600 text-white text-[10px] font-black py-3 rounded-xl shadow-lg shadow-red-100 hover:bg-red-700 active:scale-95 transition-all">SCHULDEN AUSGLEICHEN</button>
+                        ` : `
+                            <div class="w-full bg-emerald-50 text-emerald-600 text-[10px] font-black py-3 rounded-xl text-center">KEINE OFFENEN POSTEN</div>
+                        `}
                     </div>
                 `;
             }).join('');
 
-            // Historie
             document.getElementById('transactionList').innerHTML = appState.transactions.map(t => `
-                <div class="flex justify-between items-center text-xs p-3 bg-white border border-gray-100 rounded-lg">
-                    <div class="flex flex-col">
-                        <span class="font-bold text-gray-800">${t.desc}</span>
-                        <span class="text-[10px] text-gray-400">${t.date} • ${t.player || 'Kasse'}</span>
+                <div class="flex justify-between items-center py-4 px-2 hover:bg-gray-50 transition-colors group">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center text-lg ${t.type === 'payment_in' ? 'bg-emerald-50 text-emerald-600' : t.type === 'debt' ? 'bg-orange-50 text-orange-600' : 'bg-red-50 text-red-600'}">
+                            ${t.type === 'payment_in' ? '↓' : t.type === 'debt' ? 'Σ' : '↑'}
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="font-bold text-gray-800 text-sm">${t.desc}</span>
+                            <span class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">${t.date} • ${t.player || 'KASSE'}</span>
+                        </div>
                     </div>
                     <div class="flex items-center gap-4">
-                        <span class="font-mono font-bold ${t.type === 'payment_in' ? 'text-emerald-600' : t.type === 'debt' ? 'text-orange-500' : 'text-red-600'}">${format(t.amount)}</span>
-                        <button onclick="deleteTransaction('${t.id}')" class="text-gray-300 hover:text-red-500 text-lg">&times;</button>
+                        <span class="font-mono font-bold ${t.type === 'payment_in' ? 'text-emerald-600' : t.type === 'debt' ? 'text-orange-500' : 'text-red-600'}">${t.type === 'payment_out' ? '-' : ''}${format(t.amount)}</span>
+                        <button onclick="deleteTransaction('${t.id}')" class="opacity-0 group-hover:opacity-100 p-2 text-gray-300 hover:text-red-500 transition-all">
+                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
                     </div>
                 </div>
-            `).join('') || '<p class="text-center text-gray-400 py-10">Keine Transaktionen gefunden.</p>';
+            `).join('') || '<p class="text-center text-gray-400 py-20 font-bold italic">Keine Buchungen vorhanden.</p>';
 
-            // Spielerliste Admin
             document.getElementById('memberList').innerHTML = appState.members.map(m => `
-                <li class="flex justify-between py-2 items-center text-sm">
-                    <span class="font-medium">${m}</span>
-                    <button onclick="deleteMember('${m}')" class="text-red-300 hover:text-red-500 font-bold">Entfernen</button>
+                <li class="flex justify-between py-3 items-center group">
+                    <span class="font-bold text-gray-700 text-sm">${m}</span>
+                    <button onclick="deleteMember('${m}')" class="text-gray-300 hover:text-red-500 font-black text-xs opacity-0 group-hover:opacity-100 transition-opacity uppercase tracking-tighter">Entfernen</button>
                 </li>
             `).join('');
         }
 
-        function showToast(msg) { 
+        function showToast(msg, icon = "✅") { 
             const t = document.getElementById('toast'); 
-            t.innerText = msg; 
-            t.classList.remove('translate-y-24'); 
-            setTimeout(() => t.classList.add('translate-y-24'), 2500); 
+            document.getElementById('toastMsg').innerText = msg;
+            document.getElementById('toastIcon').innerText = icon;
+            t.classList.remove('translate-y-32'); 
+            setTimeout(() => t.classList.add('translate-y-32'), 3000); 
         }
 
-        // Start der App
         initAuth();
     </script>
 </body>
