@@ -21,6 +21,7 @@
 </head>
 <body class="p-2 md:p-8 text-gray-800 min-h-screen">
     <div class="max-w-6xl mx-auto">
+        <!-- Header -->
         <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 px-2">
             <div>
                 <h1 class="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">Doko-Kasse Cloud ☁️</h1>
@@ -42,6 +43,7 @@
             </div>
         </header>
 
+        <!-- Navigation -->
         <nav class="flex border-b border-gray-200 mb-6 overflow-x-auto no-scrollbar whitespace-nowrap bg-white/80 sticky top-0 z-20 backdrop-blur-md rounded-t-xl shadow-sm">
             <button onclick="switchTab('scores')" id="tab-scores" class="px-5 py-4 font-bold transition-all tab-active">Punktetabelle</button>
             <button onclick="switchTab('booking')" id="tab-booking" class="px-5 py-4 font-bold text-gray-400 transition-all">Abrechnen</button>
@@ -50,7 +52,16 @@
             <button onclick="switchTab('history')" id="tab-history" class="px-5 py-4 font-bold text-gray-400 transition-all">Historie</button>
         </nav>
 
+        <!-- SECTION: Scores -->
         <div id="section-scores" class="space-y-6">
+            <!-- PRESENCE SELECTOR -->
+            <div class="card p-4 border-l-4 border-blue-400">
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Wer spielt heute? (Besetzung wählen)</p>
+                <div id="presenceSelector" class="flex flex-wrap gap-2">
+                    <!-- Dynamisch -->
+                </div>
+            </div>
+
             <div class="card p-4 md:p-6 border-t-4 border-blue-500">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
                     <h2 class="text-xl font-bold text-gray-800">Live-Punktetabelle</h2>
@@ -72,13 +83,14 @@
                     <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Neues Spiel eintragen</p>
                     <div id="addGameInputs" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 mb-4"></div>
                     <div class="flex items-center justify-between gap-4">
-                        <div class="text-xs font-bold">Rundensumme: <span id="roundSumDisplay">0</span></div>
-                        <button onclick="addGameRound()" id="btnAddRound" class="bg-blue-600 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-blue-200 disabled:opacity-30 transition-all">Spiel speichern</button>
+                        <div class="text-xs font-bold text-gray-400">Summe dieser Runde: <span id="roundSumDisplay">0</span></div>
+                        <button onclick="addGameRound()" id="btnAddRound" class="bg-blue-600 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-blue-200 transition-all">Spiel speichern</button>
                     </div>
                 </div>
             </div>
         </div>
 
+        <!-- SECTION: Booking -->
         <div id="section-booking" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div class="card p-6 border-t-4 border-emerald-500">
                 <div class="flex justify-between items-center mb-6">
@@ -142,6 +154,7 @@
         </footer>
     </div>
 
+    <!-- Toast -->
     <div id="toast" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 translate-y-32 bg-gray-900 text-white px-8 py-4 rounded-2xl shadow-2xl transition-all duration-500 z-50 font-bold text-sm flex items-center gap-3">
         <span id="toastIcon">✅</span>
         <span id="toastMsg"></span>
@@ -152,7 +165,6 @@
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
         import { getFirestore, doc, collection, onSnapshot, addDoc, deleteDoc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
-        // Firebase Konfiguration
         const firebaseConfig = {
             apiKey: "AIzaSyBNenF3UeP0OzbkoWRDsPK4dTueyw8HB6w",
             authDomain: "doko-82ed8.firebaseapp.com",
@@ -165,26 +177,26 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
         const auth = getAuth(app);
-        const appId = "doko-82ed8"; // Projekt-ID für Firestore-Pfade
+        const appId = "doko-82ed8";
 
         let currentUser = null;
-        let appState = { transactions: [], nights: [], members: [], currentGames: [] };
+        let appState = { 
+            transactions: [], 
+            nights: [], 
+            members: [], 
+            currentGames: [],
+            presentPlayers: [] 
+        };
         let unsubscribes = [];
 
-        // Auth
         async function initAuth() {
-            try {
-                await signInAnonymously(auth);
-            } catch (e) {
-                console.error("Auth Error", e);
-                updateSyncStatus("error", "Verbindungsfehler");
-            }
+            try { await signInAnonymously(auth); } catch (e) { updateSyncStatus("error", "Fehler"); }
         }
 
         onAuthStateChanged(auth, (user) => {
             if (user) {
                 currentUser = user;
-                document.getElementById('userInfo').innerText = `USER: ${user.uid}`;
+                document.getElementById('userInfo').innerText = `ID: ${user.uid}`;
                 updateSyncStatus("success", "Cloud Live");
                 startSync();
             }
@@ -200,14 +212,14 @@
         function startSync() {
             if (!currentUser) return;
             unsubscribes.forEach(u => u());
-            
             const refs = {
                 tx: collection(db, 'artifacts', appId, 'public', 'data', 'transactions'),
                 nights: collection(db, 'artifacts', appId, 'public', 'data', 'nights'),
                 members: collection(db, 'artifacts', appId, 'public', 'data', 'members'),
-                games: collection(db, 'artifacts', appId, 'public', 'data', 'current_games')
+                games: collection(db, 'artifacts', appId, 'public', 'data', 'current_games'),
+                // FIXED: Must have even number of segments. Added 'current' doc ID.
+                presence: doc(db, 'artifacts', appId, 'public', 'data', 'presence', 'current')
             };
-
             unsubscribes.push(onSnapshot(refs.tx, s => { appState.transactions = s.docs.map(d => ({id:d.id, ...d.data()})); updateUI(); }));
             unsubscribes.push(onSnapshot(refs.nights, s => { appState.nights = s.docs.map(d => ({id:d.id, ...d.data()})); updateUI(); }));
             unsubscribes.push(onSnapshot(refs.members, s => { appState.members = s.docs.map(d => d.data().name).sort((a,b) => a.localeCompare(b)); updateUI(); }));
@@ -215,31 +227,54 @@
                 appState.currentGames = s.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => a.timestamp - b.timestamp); 
                 updateUI(); 
             }));
+            unsubscribes.push(onSnapshot(refs.presence, d => {
+                appState.presentPlayers = d.exists() ? (d.data().players || []) : [];
+                updateUI();
+            }, e => console.error(e)));
         }
 
-        // Window-Exposed Functions
-        window.switchTab = (tab) => {
-            ['booking', 'nights', 'members', 'history', 'scores'].forEach(t => {
-                document.getElementById(`section-${t}`).classList.add('hidden');
-                document.getElementById(`tab-${t}`).classList.replace('tab-active', 'text-gray-400');
-            });
-            document.getElementById(`section-${tab}`).classList.remove('hidden');
-            document.getElementById(`tab-${tab}`).classList.replace('text-gray-400', 'tab-active');
+        // --- AKTIONEN ---
+        window.togglePresence = async (name) => {
+            let list = [...appState.presentPlayers];
+            if (list.includes(name)) {
+                list = list.filter(p => p !== name);
+            } else {
+                list.push(name);
+            }
+            // FIXED: Path must have even number of segments.
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'presence', 'current'), { players: list });
         };
 
         window.addGameRound = async () => {
             const inputs = document.querySelectorAll('.game-input');
             const scores = {};
-            let sum = 0;
+            let hasPoints = false;
+
             inputs.forEach(inp => {
                 const val = parseInt(inp.value) || 0;
                 scores[inp.dataset.player] = val;
-                sum += val;
+                if (val !== 0) hasPoints = true;
             });
-            if (sum !== 0) return showToast("Summe muss 0 sein!", "⚠️");
+
+            if (!hasPoints) return showToast("Bitte Punkte eintragen!", "⚠️");
+            
             await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'current_games'), { scores, timestamp: Date.now() });
             inputs.forEach(i => i.value = '');
             updateRoundSum();
+            showToast("Spiel gespeichert");
+        };
+
+        window.triggerWedding = async (playerName) => {
+            const scores = {};
+            appState.members.forEach(m => {
+                scores[m] = (m === playerName) ? 1 : 0;
+            });
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'current_games'), { 
+                scores, 
+                timestamp: Date.now(),
+                isWedding: true 
+            });
+            showToast(`Hochzeit für ${playerName} (+1 Punkt)`);
         };
 
         window.deleteGameRound = async (id) => {
@@ -253,28 +288,36 @@
             await batch.commit();
         };
 
+        window.updateRoundSum = () => {
+            const sum = Array.from(document.querySelectorAll('.game-input')).reduce((s, i) => s + (parseInt(i.value) || 0), 0);
+            const display = document.getElementById('roundSumDisplay');
+            if (display) {
+                display.innerText = sum;
+                display.className = "text-gray-400";
+            }
+        };
+
+        window.switchTab = (tab) => {
+            ['booking', 'nights', 'members', 'history', 'scores'].forEach(t => {
+                document.getElementById(`section-${t}`).classList.add('hidden');
+                document.getElementById(`tab-${t}`).classList.replace('tab-active', 'text-gray-400');
+            });
+            document.getElementById(`section-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-${tab}`).classList.replace('text-gray-400', 'tab-active');
+        };
+
         window.addMember = async () => {
             const name = document.getElementById('memberName').value.trim();
-            if (name) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', name), { name });
-                document.getElementById('memberName').value = '';
-            }
+            if (name) { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', name), { name }); document.getElementById('memberName').value = ''; }
         };
 
         window.deleteMember = async (name) => {
             if (confirm(`Löschen?`)) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'members', name));
         };
 
-        window.updateRoundSum = () => {
-            const sum = Array.from(document.querySelectorAll('.game-input')).reduce((s, i) => s + (parseInt(i.value) || 0), 0);
-            document.getElementById('roundSumDisplay').innerText = sum;
-            document.getElementById('roundSumDisplay').className = sum === 0 ? "text-emerald-600" : "text-red-600";
-            document.getElementById('btnAddRound').disabled = sum !== 0;
-        };
-
         window.quickPay = async (player, amount) => {
             await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'), {
-                desc: "Ausgleichszahlung", amount, type: 'payment_in', player, date: new Date().toLocaleDateString('de-DE'), timestamp: Date.now()
+                desc: "Ausgleich", amount, type: 'payment_in', player, date: new Date().toLocaleDateString('de-DE'), timestamp: Date.now()
             });
         };
 
@@ -296,10 +339,10 @@
             e.preventDefault();
             const date = document.getElementById('nightDate').value;
             const baseFee = parseFloat(document.getElementById('baseFee').value);
-            const checks = document.querySelectorAll('.player-check');
-            const losses = document.querySelectorAll('.player-loss');
             const nightId = "night_" + Date.now();
             const entries = [];
+            const checks = document.querySelectorAll('.player-check');
+            const losses = document.querySelectorAll('.player-loss');
 
             for (let i = 0; i < checks.length; i++) {
                 if (checks[i].checked) {
@@ -313,64 +356,98 @@
             }
             if (entries.length) {
                 await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'nights', nightId), { date, baseFee, entries, timestamp: Date.now() });
-                showToast("Gebucht!");
+                showToast("Abend verbucht!");
                 e.target.reset();
             }
         };
 
+        // --- RENDERING ---
         function updateUI() {
             const format = (v) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(v);
             const centFactor = (parseFloat(document.getElementById('centPerPoint').value) || 0) / 100;
 
-            // Header/Inputs
-            document.getElementById('scoreHeader').innerHTML = `<tr><th class="p-3">#</th>${appState.members.map(m => `<th class="p-3 text-center">${m}</th>`).join('')}<th class="p-3"></th></tr>`;
-            document.getElementById('addGameInputs').innerHTML = appState.members.map(m => `<div><label class="block text-[8px] font-bold text-gray-400 mb-1">${m}</label><input type="number" data-player="${m}" class="game-input w-full p-2 border rounded-lg text-center" oninput="updateRoundSum()"></div>`).join('');
+            const presDiv = document.getElementById('presenceSelector');
+            if (presDiv) {
+                presDiv.innerHTML = appState.members.map(m => {
+                    const isPresent = appState.presentPlayers.includes(m);
+                    return `
+                        <button onclick="togglePresence('${m}')" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${isPresent ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-200 text-gray-400'}">
+                            ${isPresent ? '✓ ' : ''}${m}
+                        </button>
+                    `;
+                }).join('') || '<p class="text-xs text-gray-300">Bitte erst Spieler anlegen</p>';
+            }
 
-            // Totals & Rows
+            const activeMembers = appState.members.filter(m => appState.presentPlayers.includes(m));
+
+            document.getElementById('scoreHeader').innerHTML = `<tr><th class="p-3">#</th>${activeMembers.map(m => `<th class="p-3 text-center">${m}</th>`).join('')}<th class="p-3"></th></tr>`;
+            
+            document.getElementById('addGameInputs').innerHTML = activeMembers.map(m => `
+                <div class="flex flex-col gap-2">
+                    <label class="block text-[8px] font-bold text-gray-400 uppercase truncate">${m}</label>
+                    <input type="number" data-player="${m}" class="game-input w-full p-2 border rounded-lg text-center font-bold focus:ring-2 focus:ring-blue-500 outline-none" placeholder="0" oninput="updateRoundSum()">
+                    <button onclick="triggerWedding('${m}')" class="text-[8px] bg-white border border-pink-200 text-pink-500 py-1 rounded-md hover:bg-pink-50 transition-colors font-bold uppercase">👰 Hochzeit</button>
+                </div>
+            `).join('') || (activeMembers.length === 0 ? '<p class="col-span-full text-center py-2 text-xs text-gray-400 italic">Bitte oben anwesende Spieler auswählen</p>' : '');
+
             const totals = {};
-            appState.members.forEach(m => totals[m] = 0);
+            activeMembers.forEach(m => totals[m] = 0);
+            
             document.getElementById('scoreRows').innerHTML = appState.currentGames.map((g, idx) => {
-                return `<tr><td class="p-3 text-xs text-gray-400 font-mono">${idx+1}</td>${appState.members.map(m => {
+                return `<tr class="${g.isWedding?'bg-pink-50/30':''}"><td class="p-3 text-xs text-gray-400 font-mono">${idx+1}</td>${activeMembers.map(m => {
                     const v = g.scores[m] || 0; totals[m] += v;
-                    return `<td class="p-3 text-center font-mono ${v>0?'text-emerald-600 font-bold':v<0?'text-red-500 font-bold':'text-gray-300'}">${v}</td>`;
-                }).join('')}<td class="p-3 text-right"><button onclick="deleteGameRound('${g.id}')" class="text-gray-300 hover:text-red-500">&times;</button></td></tr>`;
+                    return `<td class="p-3 text-center font-mono ${v>0?'text-red-500 font-bold':'text-gray-300'}">${v}</td>`;
+                }).join('')}<td class="p-3 text-right"><button onclick="deleteGameRound('${g.id}')" class="text-gray-300 hover:text-red-500 transition-colors">&times;</button></td></tr>`;
             }).join('');
 
-            document.getElementById('scoreFooter').innerHTML = `<tr class="bg-gray-50"><td class="p-3 font-bold">Sum</td>${appState.members.map(m => `<td class="p-3 text-center font-mono ${totals[m]>=0?'text-gray-800':'text-red-600'}">${totals[m]}</td>`).join('')}<td></td></tr>`;
+            document.getElementById('scoreFooter').innerHTML = `<tr class="bg-gray-50"><td class="p-3 font-bold">Summe</td>${activeMembers.map(m => `<td class="p-3 text-center font-mono font-bold ${totals[m]>0?'text-red-600':'text-gray-800'}">${totals[m]}</td>`).join('')}<td></td></tr>`;
 
-            // Balances
             const rIn = appState.transactions.filter(t => t.type === 'payment_in').reduce((s,t) => s + t.amount, 0);
             const rOut = appState.transactions.filter(t => t.type === 'payment_out').reduce((s,t) => s + t.amount, 0);
             document.getElementById('totalBalance').innerText = format(rIn - rOut);
-
             const tDebt = appState.transactions.filter(t => t.type === 'debt').reduce((s,t) => s + t.amount, 0);
             const tPay = appState.transactions.filter(t => t.type === 'payment_in' && t.player).reduce((s,t) => s + t.amount, 0);
             document.getElementById('totalDebts').innerText = format(tDebt - tPay);
 
-            // Member List & Dropdown
             document.getElementById('playerSelect').innerHTML = '<option value="">-- Kasse --</option>' + appState.members.map(m => `<option value="${m}">${m}</option>`).join('');
             document.getElementById('playerBalances').innerHTML = appState.members.map(m => {
                 const pTxs = appState.transactions.filter(t => t.player === m);
                 const bal = pTxs.filter(t => t.type === 'payment_in').reduce((s,t) => s + t.amount, 0) - pTxs.filter(t => t.type === 'debt').reduce((s,t) => s + t.amount, 0);
-                return `<div class="card p-6 border ${bal<-0.01?'border-red-100 bg-red-50/10':'border-emerald-100'}"><div class="flex justify-between items-center mb-4"><span class="font-bold">${m}</span><span class="${bal<0?'text-red-600':'text-emerald-600'} font-black text-xl">${format(bal)}</span></div>${bal<0?`<button onclick="quickPay('${m}', ${Math.abs(bal)})" class="w-full bg-red-600 text-white text-[10px] py-2 rounded-lg">AUSGLEICHEN</button>`:''}</div>`;
+                return `<div class="card p-6 border ${bal<-0.01?'border-red-100 bg-red-50/10':'border-emerald-100'}"><div class="flex justify-between items-center mb-4"><span class="font-bold text-lg">${m}</span><span class="${bal<0?'text-red-600':'text-emerald-600'} font-black text-2xl">${format(bal)}</span></div>${bal<0?`<button onclick="quickPay('${m}', ${Math.abs(bal)})" class="w-full bg-red-600 text-white text-[10px] py-3 rounded-xl font-bold">SALDO AUSGLEICHEN</button>`:''}</div>`;
             }).join('');
             
-            // History
-            document.getElementById('transactionList').innerHTML = appState.transactions.sort((a,b) => b.timestamp - a.timestamp).slice(0, 20).map(t => `<div class="flex justify-between p-3 text-sm"><div><p class="font-bold">${t.desc}</p><p class="text-[10px] text-gray-400">${t.date} | ${t.player||'KASSE'}</p></div><div class="font-mono ${t.type==='payment_in'?'text-emerald-600':'text-red-500'}">${t.type==='payment_out'?'-':''}${format(t.amount)}</div></div>`).join('');
-            
-            // Night Prep
+            document.getElementById('transactionList').innerHTML = appState.transactions.sort((a,b) => b.timestamp - a.timestamp).slice(0, 30).map(t => `<div class="flex justify-between p-4 border-b last:border-0"><div class="flex flex-col"><span class="font-bold text-sm">${t.desc}</span><span class="text-[10px] text-gray-400 font-bold uppercase">${t.date} • ${t.player||'KASSE'}</span></div><div class="font-mono font-bold ${t.type==='payment_in'?'text-emerald-600':'text-red-500'}">${t.type==='payment_out'?'-':''}${format(t.amount)}</div></div>`).join('');
+            document.getElementById('memberList').innerHTML = appState.members.map(m => `<li class="flex justify-between py-3 items-center"><span>${m}</span><button onclick="deleteMember('${m}')" class="text-red-300 text-xs font-bold uppercase">Löschen</button></li>`).join('');
+
             document.getElementById('nightPlayerList').innerHTML = appState.members.map(m => {
-                const pL = totals[m] < 0 ? Math.abs(totals[m]) * centFactor : 0;
-                return `<div class="flex items-center gap-3 bg-white p-2 rounded-lg border"> <input type="checkbox" class="player-check" checked> <span class="flex-1 text-xs font-bold">${m}</span> <input type="number" step="0.05" class="w-16 p-1 text-right text-xs border rounded player-loss" value="${pL.toFixed(2)}"> </div>`;
+                const curTotal = (totals[m] || 0);
+                const pL = curTotal > 0 ? curTotal * centFactor : 0;
+                const isSelected = appState.presentPlayers.includes(m) || curTotal > 0;
+                return `
+                    <div class="flex items-center gap-3 bg-white p-3 rounded-xl border border-gray-100">
+                        <input type="checkbox" class="player-check w-5 h-5" ${isSelected ? 'checked' : ''}>
+                        <div class="flex-1">
+                            <p class="text-sm font-bold">${m}</p>
+                            <p class="text-[10px] text-gray-400 font-mono">${curTotal} Punkte</p>
+                        </div>
+                        <div class="flex flex-col items-end">
+                            <input type="number" step="0.05" class="w-20 p-2 text-right text-sm border rounded-lg player-loss font-mono font-bold bg-gray-50" value="${pL.toFixed(2)}">
+                            <span class="text-[8px] text-gray-400 mt-1 uppercase font-bold">€ Schulden</span>
+                        </div>
+                    </div>`;
             }).join('');
+            
+            document.getElementById('section-nights').innerHTML = appState.nights.sort((a,b) => b.timestamp - a.timestamp).map(n => `<div class="card p-5 border-l-4 border-gray-800"><div class="flex justify-between mb-4"><h3 class="font-bold">${n.date}</h3><span class="text-xs">Basis: ${format(n.baseFee)}</span></div><div class="space-y-1 border-t pt-2">${n.entries.map(e => `<div class="flex justify-between text-xs"><span>${e.player}</span><span class="font-mono">${format(n.baseFee + e.loss)}</span></div>`).join('')}</div></div>`).join('');
         }
 
         function showToast(msg, icon = "✅") {
             const t = document.getElementById('toast');
-            document.getElementById('toastMsg').innerText = msg;
-            document.getElementById('toastIcon').innerText = icon;
-            t.classList.remove('translate-y-32');
-            setTimeout(() => t.classList.add('translate-y-32'), 3000);
+            if (t) {
+                document.getElementById('toastMsg').innerText = msg;
+                document.getElementById('toastIcon').innerText = icon;
+                t.classList.remove('translate-y-32');
+                setTimeout(() => t.classList.add('translate-y-32'), 3000);
+            }
         }
 
         document.getElementById('nightDate').valueAsDate = new Date();
